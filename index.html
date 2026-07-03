@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>企画屋 — サンドボックス企画チーム</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --paper: #f7f5f0;
+    --card: #ffffff;
+    --accent: #d43a3a;
+    --accent-dark: #a82c2c;
+    --stripe: repeating-linear-gradient(90deg, #1a1a1a 0 14px, #f7f5f0 14px 28px);
+    --gray: #8a8a8a;
+    --line: #e2ded6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.7;
+  }
+
+  /* ===== Header ===== */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 36px 24px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 8px;
+    background: var(--stripe);
+  }
+  .header-inner { max-width: 1080px; margin: 0 auto; }
+  header h1 {
+    font-size: 2.2rem;
+    letter-spacing: 0.35em;
+    font-weight: 800;
+  }
+  header h1 .dot { color: var(--accent); }
+  header p.sub {
+    margin-top: 6px;
+    color: #bbb;
+    font-size: 0.9rem;
+    letter-spacing: 0.12em;
+  }
+  .beret {
+    display: inline-block;
+    width: 14px; height: 14px;
+    background: var(--accent);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    margin-right: 10px;
+  }
+
+  /* ===== Nav ===== */
+  nav {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .nav-inner {
+    max-width: 1080px; margin: 0 auto;
+    display: flex; flex-wrap: wrap;
+  }
+  nav a {
+    padding: 12px 18px;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    border-bottom: 3px solid transparent;
+  }
+  nav a:hover { border-bottom-color: var(--accent); color: var(--accent-dark); }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+
+  section { margin-bottom: 56px; }
+  h2 {
+    font-size: 1.35rem;
+    letter-spacing: 0.18em;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  h2::before {
+    content: "";
+    width: 26px; height: 26px;
+    background: var(--stripe);
+    background-size: 12px 12px;
+    border: 2px solid var(--ink);
+    flex-shrink: 0;
+  }
+  h2 .en {
+    font-size: 0.72rem;
+    color: var(--gray);
+    letter-spacing: 0.2em;
+    font-weight: 400;
+    margin-left: 4px;
+  }
+
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+
+  /* ===== Now panel ===== */
+  .now-panel {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 12px;
+    padding: 24px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .now-panel .label {
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .now-panel .theme { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.08em; }
+  .now-panel .note { color: #bbb; font-size: 0.85rem; }
+
+  /* ===== Roadmap ===== */
+  .timeline { position: relative; padding-left: 26px; }
+  .timeline::before {
+    content: "";
+    position: absolute;
+    left: 8px; top: 6px; bottom: 6px;
+    width: 3px;
+    background: var(--ink);
+  }
+  .tl-item { position: relative; padding: 0 0 22px 18px; }
+  .tl-item::before {
+    content: "";
+    position: absolute;
+    left: -24px; top: 8px;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 3px solid var(--ink);
+  }
+  .tl-item.current::before { background: var(--accent); border-color: var(--accent); }
+  .tl-item.current .tl-month { color: var(--accent-dark); }
+  .tl-month {
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: 0.1em;
+  }
+  .tl-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 4px;
+    padding: 1px 8px;
+    margin-left: 8px;
+    letter-spacing: 0.15em;
+    vertical-align: middle;
+  }
+  .tl-title { font-weight: 600; }
+  .tl-desc { font-size: 0.86rem; color: #555; }
+
+  /* ===== Project cards & tasks ===== */
+  .proj-card h3 {
+    font-size: 1.05rem;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .proj-num {
+    background: var(--ink);
+    color: var(--paper);
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .proj-lead {
+    font-size: 0.78rem;
+    color: var(--accent-dark);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .proj-desc { font-size: 0.86rem; color: #555; margin-bottom: 14px; }
+
+  ul.tasks { list-style: none; margin-bottom: 10px; }
+  ul.tasks li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 0.9rem;
+  }
+  ul.tasks li input[type="checkbox"] {
+    margin-top: 5px;
+    accent-color: var(--accent);
+    width: 15px; height: 15px;
+    flex-shrink: 0;
+  }
+  ul.tasks li.done label { text-decoration: line-through; color: var(--gray); }
+  ul.tasks li label { flex: 1; cursor: pointer; }
+  ul.tasks li button.del {
+    background: none;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 2px 6px;
+  }
+  ul.tasks li button.del:hover { color: var(--accent); }
+  .task-add { display: flex; gap: 8px; }
+  .task-add input {
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 0.88rem;
+    font-family: inherit;
+  }
+  .task-add button {
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-family: inherit;
+  }
+  .task-add button:hover { background: var(--accent); }
+
+  /* ===== Members ===== */
+  .member-card { position: relative; }
+  .member-card .name { font-weight: 800; font-size: 1.02rem; letter-spacing: 0.06em; }
+  .member-card .role {
+    font-size: 0.72rem;
+    color: #fff;
+    background: var(--ink);
+    display: inline-block;
+    padding: 1px 10px;
+    border-radius: 10px;
+    margin: 4px 0 8px;
+    letter-spacing: 0.1em;
+  }
+  .member-card ul { list-style: none; font-size: 0.84rem; color: #555; }
+  .member-card ul li::before { content: "— "; color: var(--accent); }
+
+  /* ===== Knowledge ===== */
+  details.kb {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  details.kb summary {
+    padding: 14px 20px;
+    cursor: pointer;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  details.kb summary::before {
+    content: "▸";
+    color: var(--accent);
+    transition: transform 0.15s;
+  }
+  details.kb[open] summary::before { transform: rotate(90deg); }
+  details.kb .kb-body { padding: 0 20px 18px; font-size: 0.9rem; }
+  .kb-body ul { padding-left: 20px; }
+  .kb-body li { margin: 3px 0; }
+  .tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    border: 1px solid var(--ink);
+    border-radius: 4px;
+    padding: 0 8px;
+    margin: 2px 4px 2px 0;
+  }
+
+  /* ===== Minutes ===== */
+  .minutes-card { border-left: 5px solid var(--accent); }
+  .minutes-card .date {
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    font-size: 0.95rem;
+  }
+  .minutes-card .summary-list { font-size: 0.88rem; padding-left: 20px; margin-top: 8px; }
+  .minutes-card .summary-list li { margin: 3px 0; }
+
+  /* ===== Memo ===== */
+  #memo {
+    width: 100%;
+    min-height: 140px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    background: var(--card);
+    resize: vertical;
+  }
+  .memo-status { font-size: 0.75rem; color: var(--gray); margin-top: 4px; text-align: right; }
+
+  footer {
+    background: var(--ink);
+    color: #888;
+    text-align: center;
+    padding: 24px;
+    font-size: 0.78rem;
+    letter-spacing: 0.15em;
+  }
+  footer .stripe-top { height: 8px; background: var(--stripe); margin: -24px -24px 20px; }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.5rem; letter-spacing: 0.2em; }
+    .now-panel { padding: 18px; }
+    .now-panel .theme { font-size: 1.15rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1><span class="beret"></span>企画屋<span class="dot">.</span></h1>
+    <p class="sub">KIKAKUYA — サンドボックス公演を盛り上げる企画チームの活動基地</p>
+  </div>
+</header>
+
+<nav>
+  <div class="nav-inner">
+    <a href="#now">いま</a>
+    <a href="#roadmap">ロードマップ</a>
+    <a href="#projects">4つの企画</a>
+    <a href="#members">メンバー</a>
+    <a href="#knowledge">ナレッジ</a>
+    <a href="#minutes">議事録</a>
+    <a href="#memo-sec">メモ</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ===== NOW ===== -->
+  <section id="now">
+    <div class="now-panel">
+      <div>
+        <div class="label">THIS MONTH</div>
+        <div class="theme" id="now-theme">—</div>
+        <div class="note" id="now-note"></div>
+      </div>
+      <div>
+        <div class="label">MEETING</div>
+        <div class="note" id="now-meeting">7月・9月まで月1回 ／ 10月以降は月2回</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ROADMAP ===== -->
+  <section id="roadmap">
+    <h2>ロードマップ<span class="en">ROADMAP 2026–27</span></h2>
+    <div class="card">
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </section>
+
+  <!-- ===== PROJECTS ===== -->
+  <section id="projects">
+    <h2>4つの企画<span class="en">PROJECTS</span></h2>
+    <div class="grid grid-2" id="proj-grid"></div>
+  </section>
+
+  <!-- ===== MEMBERS ===== -->
+  <section id="members">
+    <h2>メンバー<span class="en">MEMBERS</span></h2>
+    <div class="grid grid-3">
+      <div class="card member-card">
+        <div class="name">K.N.</div>
+        <div class="role">企画・行動経済学</div>
+        <ul>
+          <li>社会人・オフィスワーク（前職クリエイティブ）</li>
+          <li>VOL3がんばる／エルミーモを作りたい</li>
+          <li>行動経済学講義（ハロー効果・ジャムの法則）</li>
+        </ul>
+      </div>
+      <div class="card member-card">
+        <div class="name">K.I.</div>
+        <div class="role">SNSのプロ</div>
+        <ul>
+          <li>社会人・花屋のSNS運用経験</li>
+          <li>Instagram・Threadsに詳しい（Xは専門外）</li>
+          <li>9月にSNS講座（20〜30分）を担当</li>
+        </ul>
+      </div>
+      <div class="card member-card">
+        <div class="name">Y.H.</div>
+        <div class="role">観劇者視点</div>
+        <ul>
+          <li>社会人・卒業して6,7年</li>
+          <li>「おもしろい演劇って難しい」</li>
+          <li>観客目線の批評眼</li>
+        </ul>
+      </div>
+      <div class="card member-card">
+        <div class="name">S.T.</div>
+        <div class="role">テック担当</div>
+        <ul>
+          <li>修士1年・植物の研究</li>
+          <li>Claude Code使い</li>
+          <li>HP・ツール制作サポート</li>
+        </ul>
+      </div>
+      <div class="card member-card">
+        <div class="name">K.T.</div>
+        <div class="role">物販・デザイン</div>
+        <ul>
+          <li>個人事業（タトゥー）／イベント出店経験</li>
+          <li>メニュー表・デザイン・ターゲット選定が得意</li>
+          <li>場所・天気の傾向分析も</li>
+        </ul>
+      </div>
+      <div class="card member-card">
+        <div class="name">Y.N.</div>
+        <div class="role">制作・演劇</div>
+        <ul>
+          <li>休学中・どらま館制作部／人形劇</li>
+          <li>助成金ロジック・会計体制への視点</li>
+          <li>しばらく院試で多忙かも</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== KNOWLEDGE ===== -->
+  <section id="knowledge">
+    <h2>ナレッジ<span class="en">KNOWLEDGE BASE</span></h2>
+
+    <details class="kb" open>
+      <summary>観客が「行く／行かない」を決める理由リスト</summary>
+      <div class="kb-body">
+        <p style="color:#777; font-size:0.82rem; margin-bottom:8px;">広報施策を考えるときのチェックリスト。「この施策はどの理由に効くか？」で考える。</p>
+        <div>
+          <span class="tag">断り続けた申し訳なさ</span>
+          <span class="tag">内容がおもしろそう</span>
+          <span class="tag">価格・時間帯</span>
+          <span class="tag">テンプレでない個チャ</span>
+          <span class="tag">パントマイムはすでに個性</span>
+          <span class="tag">現場が近い（献花心理）</span>
+          <span class="tag">近日出演情報との比較</span>
+          <span class="tag">自信</span>
+          <span class="tag">フライヤーの世界観</span>
+          <span class="tag">見たことない試み</span>
+          <span class="tag">「自分語りだろ！」回避</span>
+          <span class="tag">口コミ</span>
+          <span class="tag">おもしろさの担保</span>
+          <span class="tag">公演60分なら気軽</span>
+          <span class="tag">出演人数と観る体力</span>
+          <span class="tag">アクセシビリティ</span>
+        </div>
+      </div>
+    </details>
+
+    <details class="kb">
+      <summary>行動経済学メモ（byK.N.）</summary>
+      <div class="kb-body">
+        <ul>
+          <li><b>ハロー効果</b> — 目立つ特徴が全体の印象を左右する。肩書き・実績・ビジュアルの見せ方に活用</li>
+          <li><b>ジャムの法則</b> — 選択肢が多すぎると選べなくなる。チケット種別・物販ラインナップは絞る</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="kb">
+      <summary>ターゲット・ブランディング検討</summary>
+      <div class="kb-body">
+        <ul>
+          <li>サンドボックスのターゲットを決めたい【K.I.】</li>
+          <li>「社会人だからこそできること」→ <b>社会人マイム集団</b>を売りにする案</li>
+          <li>疲れている社会人に刺さる物販【K.I.】</li>
+          <li>作られた作品にナビゲートする役割を企画屋が担う</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="kb">
+      <summary>予算・助成金・体制の論点</summary>
+      <div class="kb-body">
+        <ul>
+          <li>予算：はじめに渡す vs 使うたび清算（使途：物販・撮影機材など）</li>
+          <li>集金はやることが確定してから（いったん保留）</li>
+          <li>助成金：地域交流・WS事業・アクセシビリティ等。ただし「パントマイムを通じた活動をどう位置づけたいか」のロジックがまだ弱い【Y.N.】</li>
+          <li>会計担当は別置したほうがいい？【Y.N.】</li>
+          <li>フライヤーのクレジットで企画屋はどう載る？（吉本興業のイメージ）【Y.N.】</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===== MINUTES ===== -->
+  <section id="minutes">
+    <h2>議事録アーカイブ<span class="en">MINUTES</span></h2>
+    <div class="card minutes-card">
+      <div class="date">2026.06.29 — 第1回企画会議（キックオフ）</div>
+      <ul class="summary-list">
+        <li>メンバー6名で自己紹介、チーム名「企画屋」始動</li>
+        <li>4つのやりたいこと（動画PV／SNS運用／HP／物販）を決定</li>
+        <li>年間ロードマップ策定：11月の情報公開を「祭」にするのが狙い</li>
+        <li>会議頻度：9月まで月1、以降月2。曜日は水・土の夜希望【K.N.】、火曜NG【K.T.】→ アンケート予定</li>
+        <li>小屋が決定 → <b>あくとれ</b></li>
+        <li>予算・集金はやること確定後に再検討。助成金はロジック整理が先</li>
+        <li>K.N.による行動経済学ミニ講義、観客の「行く／行かない理由」を洗い出し</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== MEMO ===== -->
+  <section id="memo-sec">
+    <h2>フリーメモ<span class="en">MEMO</span></h2>
+    <textarea id="memo" placeholder="次回会議で話したいこと、思いついたアイデアなどを自由にメモ（自動保存されます）"></textarea>
+    <div class="memo-status" id="memo-status"></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="stripe-top"></div>
+  企画屋 — SANDBOX PLANNING TEAM ／ このページはローカル保存（localStorage）で動いています
+</footer>
+
+<script>
+// ============ データ定義 ============
+const ROADMAP = [
+  { ym: "2026-07", month: "7月",  title: "HPの回（Y.）", desc: "サンドボックスの既存HPの中身を検討。独自ドメイン取得も進行中" },
+  { ym: "2026-08", month: "8月",  title: "各自自由研究", desc: "「たのしい思い出」をつくる" },
+  { ym: "2026-09", month: "9月",  title: "SNSの回（K.I.講座）", desc: "Instagram・Threads等の20〜30分講座。A.さんも詳しいらしい" },
+  { ym: "2026-10", month: "10月", title: "情報公開の業界研究", desc: "11月の情報公開を「祭」にするための準備" },
+  { ym: "2026-11", month: "11月", title: "情報公開 ＆ 動画スタート", desc: "エルミーモ案【K.N.】／舞台とリアルのアクションつなぎ" },
+  { ym: "2026-12", month: "12月", title: "デザインと言葉の回", desc: "byK.T.・Y.N.回" },
+  { ym: "2027-01", month: "1月",  title: "フライヤー配布先と数の検討", desc: "ここから実践編・個人プレイへ" },
+];
+
+const PROJECTS = [
+  { id: "video", num: "①", name: "動画作成", lead: "リード：K.N.（エルミーモ案）", desc: "30秒くらいのPV。マクドナルド銀次CM的な、舞台とリアルのアクションつなぎ。11月スタート",
+    defaults: ["参考CM・映像のリサーチ", "絵コンテのたたき台", "撮影機材の洗い出し（予算関連）"] },
+  { id: "sns", num: "②", name: "SNS運用", lead: "リード：K.I.（プロ）", desc: "Instagram・Threads中心。9月にK.I.講座で全員の底上げ",
+    defaults: ["9月講座の日程調整", "アカウント現状の棚卸し", "ターゲット（社会人マイム集団？）の言語化"] },
+  { id: "hp", num: "③", name: "HP作成", lead: "リード：Y.（演者＋制作）", desc: "既存のサンドボックスHPあり。中身を検討。独自ドメイン取得予定。7月の回で議論",
+    defaults: ["既存HPのレビュー", "独自ドメインの進捗確認", "掲載コンテンツ案の持ち寄り"] },
+  { id: "goods", num: "④", name: "物販", lead: "リード：K.T.（スペシャリスト）", desc: "「土壇場」なら隕石を売ってもいい。疲れている社会人に刺さる物販を",
+    defaults: ["公演テーマと絡む商品アイデア出し", "原価・価格帯の検討（ジャムの法則：絞る）", "イベント出店ノウハウの共有会"] },
+];
+
+// ============ いま（今月のテーマ） ============
+(function renderNow() {
+  const now = new Date();
+  const ym = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  const cur = ROADMAP.find(r => r.ym === ym);
+  document.getElementById("now-theme").textContent = cur ? cur.month + "：" + cur.title : "スケジュール外（ロードマップを見てね）";
+  document.getElementById("now-note").textContent = cur ? cur.desc : "";
+})();
+
+// ============ ロードマップ描画 ============
+(function renderTimeline() {
+  const now = new Date();
+  const ym = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  const el = document.getElementById("timeline");
+  el.innerHTML = ROADMAP.map(r => `
+    <div class="tl-item ${r.ym === ym ? "current" : ""}">
+      <div class="tl-month">${r.month}${r.ym === ym ? '<span class="tl-badge">NOW</span>' : ""}</div>
+      <div class="tl-title">${r.title}</div>
+      <div class="tl-desc">${r.desc}</div>
+    </div>
+  `).join("");
+})();
+
+// ============ タスク管理（localStorage） ============
+const LS_KEY = "kikakuya_tasks_v1";
+
+function loadTasks() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  // 初回：デフォルトタスクを展開
+  const init = {};
+  PROJECTS.forEach(p => {
+    init[p.id] = p.defaults.map(t => ({ text: t, done: false }));
+  });
+  return init;
+}
+
+let tasks = loadTasks();
+
+function saveTasks() {
+  localStorage.setItem(LS_KEY, JSON.stringify(tasks));
+}
+
+function renderProjects() {
+  const grid = document.getElementById("proj-grid");
+  grid.innerHTML = PROJECTS.map(p => `
+    <div class="card proj-card">
+      <h3><span class="proj-num">${p.num}</span>${p.name}</h3>
+      <div class="proj-lead">${p.lead}</div>
+      <div class="proj-desc">${p.desc}</div>
+      <ul class="tasks" id="tasks-${p.id}"></ul>
+      <div class="task-add">
+        <input type="text" id="input-${p.id}" placeholder="タスクを追加..." />
+        <button data-proj="${p.id}">追加</button>
+      </div>
+    </div>
+  `).join("");
+
+  PROJECTS.forEach(p => renderTaskList(p.id));
+
+  grid.querySelectorAll(".task-add button").forEach(btn => {
+    btn.addEventListener("click", () => addTask(btn.dataset.proj));
+  });
+  grid.querySelectorAll(".task-add input").forEach(input => {
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") addTask(input.id.replace("input-", ""));
+    });
+  });
+}
+
+function renderTaskList(projId) {
+  const ul = document.getElementById("tasks-" + projId);
+  const list = tasks[projId] || [];
+  ul.innerHTML = list.map((t, i) => `
+    <li class="${t.done ? "done" : ""}">
+      <input type="checkbox" id="cb-${projId}-${i}" ${t.done ? "checked" : ""} />
+      <label for="cb-${projId}-${i}">${escapeHtml(t.text)}</label>
+      <button class="del" data-i="${i}" title="削除">✕</button>
+    </li>
+  `).join("");
+
+  ul.querySelectorAll("input[type=checkbox]").forEach((cb, i) => {
+    cb.addEventListener("change", () => {
+      tasks[projId][i].done = cb.checked;
+      saveTasks();
+      renderTaskList(projId);
+    });
+  });
+  ul.querySelectorAll("button.del").forEach(btn => {
+    btn.addEventListener("click", () => {
+      tasks[projId].splice(Number(btn.dataset.i), 1);
+      saveTasks();
+      renderTaskList(projId);
+    });
+  });
+}
+
+function addTask(projId) {
+  const input = document.getElementById("input-" + projId);
+  const text = input.value.trim();
+  if (!text) return;
+  if (!tasks[projId]) tasks[projId] = [];
+  tasks[projId].push({ text, done: false });
+  input.value = "";
+  saveTasks();
+  renderTaskList(projId);
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+renderProjects();
+
+// ============ フリーメモ（localStorage・自動保存） ============
+const MEMO_KEY = "kikakuya_memo_v1";
+const memoEl = document.getElementById("memo");
+const memoStatus = document.getElementById("memo-status");
+memoEl.value = localStorage.getItem(MEMO_KEY) || "";
+
+let memoTimer = null;
+memoEl.addEventListener("input", () => {
+  memoStatus.textContent = "保存中...";
+  clearTimeout(memoTimer);
+  memoTimer = setTimeout(() => {
+    localStorage.setItem(MEMO_KEY, memoEl.value);
+    const t = new Date();
+    memoStatus.textContent = "保存済み " + t.getHours() + ":" + String(t.getMinutes()).padStart(2, "0");
+  }, 400);
+});
+</script>
+
+</body>
+</html>
