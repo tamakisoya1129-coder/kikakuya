@@ -556,10 +556,10 @@
 
 <footer>
   <div class="stripe-top"></div>
-  企画屋 — SANDBOX PLANNING TEAM ／ このページはローカル保存（localStorage）で動いています
+  企画屋 — SANDBOX PLANNING TEAM ／ <span id="storage-note">このページはローカル保存（localStorage）で動いています</span>
 </footer>
 
-<script>
+<script type="module">
 // ============ データ定義 ============
 const ROADMAP = [
   { ym: "2026-07", month: "7月",  title: "HPの回（Y.）", desc: "サンドボックスの既存HPの中身を検討。独自ドメイン取得も進行中" },
@@ -605,15 +605,26 @@ const PROJECTS = [
   `).join("");
 })();
 
-// ============ タスク管理（localStorage） ============
-const LS_KEY = "kikakuya_tasks_v1";
+// ============ 共有保存の設定（Firebase Realtime Database） ============
+// Firebaseコンソール「プロジェクトの設定 → マイアプリ」に表示される firebaseConfig を
+// 下の null の代わりに貼り付けると、タスクとメモが全員でリアルタイム共有される。
+// null のままなら従来どおり localStorage（端末ごと保存）で動く。
+const firebaseConfig = {
+  apiKey: "AIzaSyBJXVR5g8aoEdletMuxFK2kmQPWOfZRFUc",
+  authDomain: "kikakuya-ce13f.firebaseapp.com",
+  databaseURL: "https://kikakuya-ce13f-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "kikakuya-ce13f",
+  storageBucket: "kikakuya-ce13f.firebasestorage.app",
+  messagingSenderId: "487175299233",
+  appId: "1:487175299233:web:be65a466150ea1dfded0e0",
+  measurementId: "G-5W1CLQ5GS5"
+};
 
-function loadTasks() {
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-  // 初回：デフォルトタスクを展開
+// ============ タスク管理 ============
+const LS_KEY = "kikakuya_tasks_v1";
+const MEMO_KEY = "kikakuya_memo_v1";
+
+function defaultTasks() {
   const init = {};
   PROJECTS.forEach(p => {
     init[p.id] = p.defaults.map(t => ({ text: t, done: false }));
@@ -621,11 +632,9 @@ function loadTasks() {
   return init;
 }
 
-let tasks = loadTasks();
-
-function saveTasks() {
-  localStorage.setItem(LS_KEY, JSON.stringify(tasks));
-}
+let tasks = {};
+let saveTasks = () => {};
+let saveMemo = () => {};
 
 function renderProjects() {
   const grid = document.getElementById("proj-grid");
@@ -696,24 +705,91 @@ function escapeHtml(s) {
   return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-renderProjects();
-
-// ============ フリーメモ（localStorage・自動保存） ============
-const MEMO_KEY = "kikakuya_memo_v1";
+// ============ フリーメモ（自動保存） ============
 const memoEl = document.getElementById("memo");
 const memoStatus = document.getElementById("memo-status");
-memoEl.value = localStorage.getItem(MEMO_KEY) || "";
 
 let memoTimer = null;
 memoEl.addEventListener("input", () => {
   memoStatus.textContent = "保存中...";
   clearTimeout(memoTimer);
   memoTimer = setTimeout(() => {
-    localStorage.setItem(MEMO_KEY, memoEl.value);
+    saveMemo(memoEl.value);
     const t = new Date();
     memoStatus.textContent = "保存済み " + t.getHours() + ":" + String(t.getMinutes()).padStart(2, "0");
   }, 400);
 });
+
+// ============ 起動：共有モード（Firebase） or ローカルモード ============
+function initLocal() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    tasks = raw ? JSON.parse(raw) : defaultTasks();
+  } catch (e) { tasks = defaultTasks(); }
+  saveTasks = () => localStorage.setItem(LS_KEY, JSON.stringify(tasks));
+  saveMemo = v => localStorage.setItem(MEMO_KEY, v);
+  memoEl.value = localStorage.getItem(MEMO_KEY) || "";
+  renderProjects();
+}
+
+async function initCloud() {
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const { getDatabase, ref, onValue, set } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+  const db = getDatabase(initializeApp(firebaseConfig));
+  const tasksRef = ref(db, "tasks");
+  const memoRef = ref(db, "memo");
+
+  saveTasks = () => set(tasksRef, tasks);
+  saveMemo = v => set(memoRef, v);
+
+  let firstTasks = true;
+  onValue(tasksRef, snap => {
+    const val = snap.val();
+    if (val) {
+      tasks = val;
+    } else if (firstTasks) {
+      // クラウドが空の初回：この端末のlocalStorage（あればそれ）を初期データとして共有
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        tasks = raw ? JSON.parse(raw) : defaultTasks();
+      } catch (e) { tasks = defaultTasks(); }
+      set(tasksRef, tasks);
+    } else {
+      tasks = {};
+    }
+    if (firstTasks) {
+      renderProjects();
+      firstTasks = false;
+    } else {
+      // 入力中のテキストを消さないよう、タスクリストだけ再描画
+      PROJECTS.forEach(p => renderTaskList(p.id));
+    }
+  });
+
+  let firstMemo = true;
+  onValue(memoRef, snap => {
+    const val = snap.val();
+    if (val == null && firstMemo) {
+      const local = localStorage.getItem(MEMO_KEY);
+      if (local) { memoEl.value = local; set(memoRef, local); }
+    } else if (document.activeElement !== memoEl) {
+      memoEl.value = val || "";
+    }
+    firstMemo = false;
+  });
+
+  document.getElementById("storage-note").textContent =
+    "このページの編集内容は全員でリアルタイム共有されます（Firebase同期）";
+}
+
+if (firebaseConfig) {
+  initCloud().catch(e => {
+    console.error("Firebase初期化に失敗したためローカル保存で動作します:", e);
+    initLocal();
+  });
+} else {
+  initLocal();
+}
 </script>
 
 </body>
