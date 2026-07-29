@@ -344,15 +344,6 @@
     flex-wrap: wrap;
     margin-top: 10px;
   }
-  .memo-form select {
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 7px 10px;
-    font-family: inherit;
-    font-size: 0.85rem;
-    background: var(--card);
-    color: var(--ink);
-  }
   .memo-form button {
     background: var(--ink);
     color: #fff;
@@ -387,12 +378,6 @@
     color: var(--gray);
     letter-spacing: 0.06em;
     margin-bottom: 4px;
-  }
-  .post-meta .who {
-    font-weight: 800;
-    color: var(--accent-dark);
-    margin-right: 8px;
-    letter-spacing: 0.1em;
   }
   .post-text { font-size: 0.92rem; white-space: pre-wrap; word-break: break-word; }
   .post .del {
@@ -641,9 +626,8 @@
   <section id="memo-sec">
     <h2>フリーメモ<span class="en">MEMO</span></h2>
     <div class="memo-form">
-      <textarea id="memo-input" placeholder="次回会議で話したいこと、思いついたアイデアなど。投稿すると全員に共有されます"></textarea>
+      <textarea id="memo-input" placeholder="次回会議で話したいこと、思いついたアイデアなど。匿名で投稿され、全員に共有されます"></textarea>
       <div class="row">
-        <select id="memo-author" title="投稿者"></select>
         <button id="memo-post">投稿する</button>
         <span class="memo-hint">⌘/Ctrl + Enter でも投稿</span>
         <span class="memo-status" id="memo-status"></span>
@@ -724,7 +708,6 @@ const firebaseConfig = {
 // ============ タスク管理 ============
 const LS_KEY = "kikakuya_tasks_v1";
 const POSTS_KEY = "kikakuya_posts_v1";
-const AUTHOR_KEY = "kikakuya_author";
 
 function defaultTasks() {
   const init = {};
@@ -806,22 +789,16 @@ function escapeHtml(s) {
   return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// ============ フリーメモ（投稿式） ============
-// 1件ずつ投稿として積み上がる。全件の閲覧・検索は memo.html。
-const MEMBERS = ["K.N.", "K.I.", "Y.H.", "S.T.", "K.T.", "Y.N."];
+// ============ フリーメモ（投稿式・匿名） ============
+// 1件ずつ投稿として積み上がる。誰が書いたかは記録しない。全件の閲覧・検索は memo.html。
 const RECENT_N = 5;
 
 const inputEl  = document.getElementById("memo-input");
-const authorEl = document.getElementById("memo-author");
 const postBtn  = document.getElementById("memo-post");
 const statusEl = document.getElementById("memo-status");
 const recentEl = document.getElementById("memo-recent");
 
-authorEl.innerHTML = MEMBERS.map(m => `<option value="${m}">${m}</option>`).join("");
-authorEl.value = localStorage.getItem(AUTHOR_KEY) || MEMBERS[0];
-authorEl.addEventListener("change", () => localStorage.setItem(AUTHOR_KEY, authorEl.value));
-
-let posts = {};              // id -> { text, author, ts }
+let posts = {};              // id -> { text, ts }
 let addPost = () => {};
 let removePost = () => {};
 
@@ -844,7 +821,7 @@ function renderRecent() {
   recentEl.innerHTML = all.slice(0, RECENT_N).map(([id, p]) => `
     <li class="post">
       <div class="post-body">
-        <div class="post-meta"><span class="who">${escapeHtml(p.author || "?")}</span>${fmtTs(p.ts)}</div>
+        <div class="post-meta">${fmtTs(p.ts)}</div>
         <div class="post-text">${escapeHtml(p.text || "")}</div>
       </div>
       <button class="del" data-id="${id}" title="削除">×</button>
@@ -861,7 +838,7 @@ recentEl.addEventListener("click", e => {
 postBtn.addEventListener("click", () => {
   const text = inputEl.value.trim();
   if (!text) return;
-  addPost({ text, author: authorEl.value, ts: Date.now() });
+  addPost({ text, ts: Date.now() });
   inputEl.value = "";
   statusEl.textContent = "投稿しました " + fmtTs(Date.now()).slice(11);
 });
@@ -894,7 +871,7 @@ function initLocal() {
 
 async function initCloud() {
   const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-  const { getDatabase, ref, onValue, set, push, remove, get } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+  const { getDatabase, ref, onValue, set, push, remove } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
   const db = getDatabase(initializeApp(firebaseConfig));
   const tasksRef = ref(db, "tasks");
   const postsRef = ref(db, "posts");
@@ -927,23 +904,10 @@ async function initCloud() {
     }
   });
 
-  let firstPosts = true;
   onValue(postsRef, snap => {
     posts = snap.val() || {};
     renderRecent();
-    if (firstPosts) {
-      firstPosts = false;
-      if (!Object.keys(posts).length) migrateOldMemo();
-    }
   });
-
-  // 投稿式にする前の「1枚のテキスト」形式のメモが残っていれば、最初の1件として取り込む
-  async function migrateOldMemo() {
-    const old = (await get(ref(db, "memo"))).val();
-    if (typeof old === "string" && old.trim()) {
-      await push(postsRef, { text: old, author: "（旧メモ）", ts: Date.now() });
-    }
-  }
 
   document.getElementById("storage-note").textContent =
     "このページの編集内容は全員でリアルタイム共有されます（Firebase同期）";
