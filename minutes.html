@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>議事録アーカイブ — 企画屋</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --paper: #f7f5f0;
+    --card: #ffffff;
+    --accent: #d43a3a;
+    --accent-dark: #a82c2c;
+    --stripe: repeating-linear-gradient(90deg, #1a1a1a 0 14px, #f7f5f0 14px 28px);
+    --gray: #8a8a8a;
+    --line: #e2ded6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.75;
+  }
+
+  /* ===== Header ===== */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 36px 24px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 8px;
+    background: var(--stripe);
+  }
+  .header-inner { max-width: 900px; margin: 0 auto; }
+  header h1 { font-size: 2.2rem; letter-spacing: 0.35em; font-weight: 800; }
+  header h1 .dot { color: var(--accent); }
+  header p.sub { margin-top: 6px; color: #bbb; font-size: 0.9rem; letter-spacing: 0.12em; }
+  .beret {
+    display: inline-block;
+    width: 14px; height: 14px;
+    background: var(--accent);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    margin-right: 10px;
+  }
+
+  /* ===== Nav ===== */
+  nav {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .nav-inner { max-width: 900px; margin: 0 auto; display: flex; flex-wrap: wrap; }
+  nav a {
+    padding: 12px 18px;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    border-bottom: 3px solid transparent;
+  }
+  nav a:hover { border-bottom-color: var(--accent); color: var(--accent-dark); }
+  nav a.back { color: var(--accent-dark); }
+
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 80px; }
+
+  h2.page-title {
+    font-size: 1.35rem;
+    letter-spacing: 0.18em;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  h2.page-title::before {
+    content: "";
+    width: 26px; height: 26px;
+    background: var(--stripe);
+    background-size: 12px 12px;
+    border: 2px solid var(--ink);
+    flex-shrink: 0;
+  }
+  h2.page-title .en {
+    font-size: 0.72rem;
+    color: var(--gray);
+    letter-spacing: 0.2em;
+    font-weight: 400;
+    margin-left: 4px;
+  }
+
+  /* ===== 目次 ===== */
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 36px;
+  }
+  .toc .toc-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: var(--gray);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .toc ul { list-style: none; }
+  .toc li { padding: 3px 0; }
+  .toc a { color: var(--ink); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+  .toc a:hover { color: var(--accent-dark); text-decoration: underline; }
+  .toc .toc-theme { color: var(--gray); font-weight: 400; font-size: 0.84rem; }
+
+  /* ===== 各回 ===== */
+  .mtg {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--accent);
+    border-radius: 10px;
+    padding: 28px 30px;
+    margin-bottom: 32px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .mtg-date {
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    font-size: 1.1rem;
+    margin-bottom: 4px;
+  }
+  .mtg-theme {
+    color: var(--gray);
+    font-size: 0.88rem;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  table.meta {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 22px;
+    font-size: 0.88rem;
+  }
+  table.meta th, table.meta td {
+    border: 1px solid var(--line);
+    padding: 7px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  table.meta th {
+    background: var(--paper);
+    width: 6.5em;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  h3.sec {
+    font-size: 0.98rem;
+    letter-spacing: 0.06em;
+    background: var(--paper);
+    border-left: 5px solid var(--ink);
+    padding: 6px 12px;
+    margin: 26px 0 12px;
+  }
+  .mtg ul.body { padding-left: 22px; font-size: 0.9rem; }
+  .mtg ul.body li { margin: 5px 0; }
+  .mtg ul.body li::marker { color: var(--accent); }
+  .mtg p.body { font-size: 0.9rem; margin: 6px 0; }
+
+  .callout {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 14px 0;
+  }
+  .callout .callout-title {
+    font-weight: 800;
+    font-size: 0.86rem;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .callout ul { padding-left: 20px; font-size: 0.88rem; }
+  .callout ul li { margin: 3px 0; }
+  .concl {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent-dark);
+  }
+
+  .next-box {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 14px;
+  }
+  .next-box .next-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .next-box ul { padding-left: 20px; font-size: 0.88rem; }
+  .next-box ul li { margin: 4px 0; }
+
+  .src {
+    font-size: 0.75rem;
+    color: var(--gray);
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+
+  footer {
+    background: var(--ink);
+    color: #888;
+    text-align: center;
+    padding: 24px;
+    font-size: 0.78rem;
+    letter-spacing: 0.15em;
+  }
+  footer .stripe-top { height: 8px; background: var(--stripe); margin: -24px -24px 20px; }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.5rem; letter-spacing: 0.2em; }
+    .mtg { padding: 20px 18px; }
+    table.meta th { width: 5em; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1><span class="beret"></span>企画屋<span class="dot">.</span></h1>
+    <p class="sub">MINUTES ARCHIVE — これまでの会議の記録</p>
+  </div>
+</header>
+
+<nav>
+  <div class="nav-inner">
+    <a class="back" href="index.html">← ダッシュボードへ</a>
+    <a href="index.html#roadmap">ロードマップ</a>
+    <a href="index.html#projects">4つの企画</a>
+    <a href="memo.html">メモ一覧</a>
+  </div>
+</nav>
+
+<main>
+  <h2 class="page-title">議事録アーカイブ<span class="en">MINUTES</span></h2>
+
+  <div class="toc">
+    <div class="toc-label">CONTENTS</div>
+    <ul>
+      <li><a href="#m202607">2026.07.29 — 7月回</a> <span class="toc-theme">／ 公演ホームページの設計とペルソナ検討</span></li>
+      <li><a href="#m202606">2026.06.29 — 第1回企画会議（キックオフ）</a></li>
+    </ul>
+  </div>
+
+  <!-- ========== 7月回 ========== -->
+  <article class="mtg" id="m202607">
+    <div class="mtg-date">2026.07.29 — 7月回</div>
+    <div class="mtg-theme">テーマ：公演ホームページの設計とペルソナ検討</div>
+
+    <table class="meta">
+      <tr><th>日時</th><td>2026年7月29日（水）20:00〜</td></tr>
+      <tr><th>目的</th><td>来場者のペルソナを言語化し、ホームページに必要な構成要素を洗い出す</td></tr>
+    </table>
+
+    <h3 class="sec">1. 本日の流れ</h3>
+    <p class="body">前回の復習 → ペルソナの説明 → ワーク①ペルソナ作成・共有 → 休憩 → ワーク②参考HP調査 → まとめ</p>
+
+    <h3 class="sec">2. ペルソナとターゲットの違い</h3>
+    <ul class="body">
+      <li><b>ターゲット</b>＝広い層（例：20〜30代）。<b>ペルソナ</b>＝その中の具体的な一人を細かい属性まで設定したもの</li>
+      <li>例：「東京都在住、情報システム部門のSE、28歳男性」。想像で広げてよい</li>
+    </ul>
+
+    <h3 class="sec">3. ワーク①：ペルソナの共有と比較</h3>
+    <ul class="body">
+      <li>27歳・社会人6年目の女性／20代前半の元演劇部（推し活好き）／28〜32歳の独身層／子ども連れの母親／小劇場好きの25歳／演劇を引退して2〜3年の20代前半——などが挙がった</li>
+    </ul>
+    <div class="callout">
+      <div class="callout-title">共通項</div>
+      <ul>
+        <li>興味・関心が広い</li>
+        <li>舞台・演劇の経験、または観覧歴がある</li>
+        <li>時間に余裕があり、ハマれるものを探している／推しを作るのが好き</li>
+        <li>フットワークが軽い（前回はカフェのビラを見て来場した人もいた）</li>
+      </ul>
+      <div class="concl">→「社会人」より「興味関心が広い個性派」で括る方が実態に近い。演劇軸を深掘りする方向で合意。</div>
+    </div>
+
+    <h3 class="sec">4. 演劇未経験者へのアプローチ</h3>
+    <ul class="body">
+      <li><b>120分は未経験者にはハードルが高い。</b>面白さが確約されていないと足が向かない</li>
+      <li>有効なのは<b>口コミ・お客様の声</b>と、劇団四季のCMのように<b>一番盛り上がる瞬間だけを見せるダイジェスト動画</b></li>
+    </ul>
+
+    <h3 class="sec">5. ワーク②：参考ホームページの調査</h3>
+    <ul class="body">
+      <li><b>脱出ゲーム系</b>：冒頭に予告動画。口コミ・動員数が上位。最後に体験用のおまけ動画でハードルを下げる</li>
+      <li><b>お化け屋敷</b>：スクロールで館内を進む体験型デザイン → 土壇場の世界観の再現に応用できそう</li>
+      <li><b>イズー（体験型動物園）</b>：来場前提の設計でアクセス・料金が上位。Xの投稿を小窓で埋め込む工夫。追従するチケット購入ボタン</li>
+      <li><b>その他</b>：推し向けサイトはイケてる画像を多用。メンバー紹介は意味深な見せ方が引きが強い</li>
+    </ul>
+
+    <h3 class="sec">6. 土壇場（サンドボックス）HPへの応用</h3>
+    <div class="callout">
+      <div class="callout-title">HPに載せる構成要素（上から順）</div>
+      <ul>
+        <li>メインビジュアル</li>
+        <li><b>これまでの総動員数（約500人）を面白い表現でメインビジュアル直下に</b></li>
+        <li><b>「サンドボックスとは何か」の概要を早い位置に</b></li>
+        <li>日程・料金・アクセス／お客様の声・口コミ／パントマイムの見方</li>
+        <li>過去公演のスライドショー画像／SNS（Xの小窓埋め込み）</li>
+        <li>メンバー紹介（意味深な見せ方）／スクロール追従のチケット購入ボタン</li>
+      </ul>
+    </div>
+
+    <h3 class="sec">7. 宿題・次回</h3>
+    <div class="next-box">
+      <div class="next-label">NEXT ACTION</div>
+      <ul>
+        <li><b>8月の定例はお休み。</b>宿題は「新しい体験をひとつする」</li>
+        <li>HP担当のY氏と日程が合う日に<b>ホームページ第2回MTG</b>。Y氏のページを見ながら、必要な画像素材と具体的な構成を詰める</li>
+        <li>残タスク：<b>ホームページに使用する過去公演の画像素材の整理</b></li>
+      </ul>
+    </div>
+
+    <div class="src">出典：<code>議事録/2026-07-29_企画屋7月回_議事録.pdf</code>（Notionの文字起こし＋手書きメモを統合したもの）</div>
+  </article>
+
+  <!-- ========== 第1回 ========== -->
+  <article class="mtg" id="m202606">
+    <div class="mtg-date">2026.06.29 — 第1回企画会議（キックオフ）</div>
+    <div class="mtg-theme">テーマ：チーム発足と年間ロードマップの策定</div>
+
+    <h3 class="sec">決まったこと</h3>
+    <ul class="body">
+      <li>メンバー6名で自己紹介、チーム名「企画屋」始動</li>
+      <li>4つのやりたいこと（動画PV／SNS運用／HP／物販）を決定</li>
+      <li>年間ロードマップ策定：11月の情報公開を「祭」にするのが狙い</li>
+      <li>会議頻度：9月まで月1、以降月2。曜日は水・土の夜希望【K.N.】、火曜NG【K.T.】→ アンケート予定</li>
+      <li>小屋が決定 → <b>あくとれ</b></li>
+      <li>予算・集金はやること確定後に再検討。助成金はロジック整理が先</li>
+      <li>K.N.による行動経済学ミニ講義、観客の「行く／行かない理由」を洗い出し</li>
+    </ul>
+  </article>
+
+</main>
+
+<footer>
+  <div class="stripe-top"></div>
+  企画屋 — SANDBOX PLANNING TEAM
+</footer>
+
+</body>
+</html>
