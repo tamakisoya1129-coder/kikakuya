@@ -207,7 +207,8 @@
     letter-spacing: 0.04em;
     line-height: 1;
   }
-  .count-unit { font-size: 0.32em; color: var(--kinari); letter-spacing: 0.2em; margin-left: 0.4em; }
+  .count-unit { font-size: 0.32em; color: var(--kinari); letter-spacing: 0.2em; margin-left: 0.3em; }
+  .count-line { line-height: 1; margin-bottom: 4px; }
   #dots {
     display: grid;
     grid-template-columns: repeat(50, 1fr);
@@ -391,6 +392,10 @@
     line-height: 2;
   }
 
+  /* 進行レールと本文が重ならないよう、レール表示中は左を空ける */
+  @media (min-width: 901px) {
+    section:not(#hero) { padding-left: 200px; }
+  }
   @media (max-width: 900px) {
     #rail { display: none; }
     #dots { grid-template-columns: repeat(25, 1fr); }
@@ -443,7 +448,8 @@
 <section id="ch1">
   <div class="inner">
     <div class="chapter rise">一 ／ これまで</div>
-    <h2 class="rise d1">この暗がりを、<br>すでに<span class="count-big" id="counter">0</span><span class="count-unit">人</span>が通り抜けた。</h2>
+    <h2 class="rise d1" style="margin-bottom:10px;">この暗がりを通り抜けた人は、</h2>
+    <div class="count-line rise d1"><span class="count-big" id="counter">0</span><span class="count-unit">人</span>。</div>
     <div id="dots" class="rise d2" aria-hidden="true"></div>
     <p class="note rise d3">点のひとつが、かつての観客ひとり。いちばん右下の朱い点が、これからのあなたです。</p>
   </div>
