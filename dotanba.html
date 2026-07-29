@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>土壇場 — パントマイム集団サンドボックス［HP試作］</title>
+<style>
+  :root {
+    --sumi: #0d0b0a;      /* 墨 */
+    --yami: #141110;      /* 闇 */
+    --kinari: #ece5d8;    /* 生成り */
+    --shu: #c8362f;       /* 朱 */
+    --shu-dark: #8f231e;
+    --hai: #8a8178;       /* 灰 */
+    --line: #2c2724;
+    --serif: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+    --sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--sumi);
+    color: var(--kinari);
+    font-family: var(--serif);
+    line-height: 1.9;
+    overflow-x: hidden;
+  }
+
+  /* ===== 試作であることの明示 ===== */
+  .proto-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: #3a2f0d;
+    color: #ffe9a8;
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-align: center;
+    padding: 6px 12px;
+    border-bottom: 1px solid #5a4a15;
+  }
+
+  /* ===== 闇のヴェール（お化け屋敷の「灯りひとつ」） ===== */
+  #veil {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    background: radial-gradient(circle 240px at var(--mx, 50%) var(--my, 45%),
+                rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.95) 75%);
+    transition: opacity 0.4s linear;
+  }
+
+  /* ===== 進行度（館内のどこにいるか） ===== */
+  #rail {
+    position: fixed;
+    left: 26px; top: 50%;
+    transform: translateY(-50%);
+    z-index: 60;
+    font-family: var(--sans);
+  }
+  #rail ol { list-style: none; }
+  #rail li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 0;
+    opacity: 0.32;
+    transition: opacity 0.3s;
+  }
+  #rail li .dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    border: 1px solid var(--kinari);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  #rail li .lbl {
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    white-space: nowrap;
+  }
+  #rail li.on { opacity: 1; }
+  #rail li.on .dot { background: var(--shu); border-color: var(--shu); box-shadow: 0 0 10px var(--shu); }
+  #rail li.past { opacity: 0.6; }
+  #rail li.past .dot { background: var(--hai); border-color: var(--hai); }
+
+  /* ===== 追従チケットボタン ===== */
+  #cta-fixed {
+    position: fixed;
+    right: 24px; bottom: 24px;
+    z-index: 70;
+    background: var(--shu);
+    color: #fff;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 0.92rem;
+    letter-spacing: 0.12em;
+    padding: 15px 28px;
+    border-radius: 3px;
+    text-decoration: none;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+    opacity: 0;
+    transform: translateY(20px);
+    pointer-events: none;
+    transition: opacity 0.4s, transform 0.4s, background 0.3s;
+  }
+  #cta-fixed.show { opacity: 1; transform: none; pointer-events: auto; }
+  #cta-fixed:hover { background: var(--shu-dark); }
+  #cta-fixed.beat { animation: beat 1.6s ease-in-out infinite; }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    12% { transform: scale(1.06); }
+    24% { transform: scale(1); }
+    36% { transform: scale(1.04); }
+    48% { transform: scale(1); }
+  }
+
+  /* ===== 共通レイアウト ===== */
+  section { position: relative; padding: 120px 24px; }
+  .inner { max-width: 760px; margin: 0 auto; }
+  .wide { max-width: 1000px; }
+
+  .chapter {
+    font-family: var(--sans);
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    color: var(--shu);
+    margin-bottom: 14px;
+  }
+  h2 {
+    font-size: 2rem;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    line-height: 1.5;
+    margin-bottom: 28px;
+  }
+  h2 .small { font-size: 1.1rem; color: var(--hai); letter-spacing: 0.1em; }
+  p.lead { font-size: 1.05rem; letter-spacing: 0.06em; margin-bottom: 18px; }
+  p.note { font-size: 0.88rem; color: var(--hai); letter-spacing: 0.04em; }
+
+  /* スクロールで浮かび上がる */
+  .rise { opacity: 0; transform: translateY(34px); transition: opacity 1s, transform 1s; }
+  .rise.in { opacity: 1; transform: none; }
+  .d1 { transition-delay: 0.12s; } .d2 { transition-delay: 0.24s; } .d3 { transition-delay: 0.36s; }
+
+  /* ===== 序：ヒーロー ===== */
+  #hero {
+    min-height: 100svh;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 0 24px;
+    background:
+      radial-gradient(ellipse 70% 50% at 50% 60%, rgba(200,54,47,0.10), transparent 70%),
+      var(--sumi);
+  }
+  .title {
+    font-size: clamp(4rem, 19vw, 12rem);
+    letter-spacing: 0.1em;
+    line-height: 1.05;
+    text-indent: 0.1em;
+    text-shadow: 0 0 60px rgba(200,54,47,0.35);
+  }
+  .title-en {
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    letter-spacing: 0.55em;
+    color: var(--hai);
+    margin-top: 18px;
+    text-indent: 0.55em;
+  }
+  .troupe {
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    letter-spacing: 0.24em;
+    color: var(--kinari);
+    margin-bottom: 26px;
+    text-indent: 0.24em;
+  }
+  .scroll-cue {
+    position: absolute;
+    bottom: 34px; left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--sans);
+    font-size: 0.68rem;
+    letter-spacing: 0.3em;
+    color: var(--hai);
+    text-indent: 0.3em;
+  }
+  .scroll-cue::after {
+    content: "";
+    display: block;
+    width: 1px; height: 42px;
+    margin: 12px auto 0;
+    background: linear-gradient(var(--hai), transparent);
+    animation: drop 2.2s ease-in-out infinite;
+  }
+  @keyframes drop {
+    0% { transform: scaleY(0); transform-origin: top; opacity: 0; }
+    40% { transform: scaleY(1); opacity: 1; }
+    100% { transform: scaleY(1); transform-origin: bottom; opacity: 0; }
+  }
+
+  /* ===== 一：これまで（動員数） ===== */
+  .count-big {
+    font-size: clamp(3.4rem, 13vw, 7rem);
+    color: var(--shu);
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .count-unit { font-size: 0.32em; color: var(--kinari); letter-spacing: 0.2em; margin-left: 0.4em; }
+  #dots {
+    display: grid;
+    grid-template-columns: repeat(50, 1fr);
+    gap: 3px;
+    margin: 30px 0 20px;
+    max-width: 560px;
+  }
+  #dots i {
+    display: block;
+    aspect-ratio: 1;
+    background: var(--line);
+    border-radius: 50%;
+    transition: background 0.5s;
+  }
+  #dots i.lit { background: var(--kinari); }
+  #dots i.you { background: var(--shu); box-shadow: 0 0 8px var(--shu); }
+
+  /* ===== 引用・声 ===== */
+  .voices { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .voice {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--shu);
+    padding: 18px 20px;
+    background: rgba(255,255,255,0.02);
+  }
+  .voice q { font-size: 0.95rem; display: block; margin-bottom: 10px; }
+  .voice .who { font-family: var(--sans); font-size: 0.72rem; color: var(--hai); letter-spacing: 0.1em; }
+
+  /* ===== ダイジェスト動画枠 ===== */
+  .movie {
+    position: relative;
+    aspect-ratio: 16/9;
+    border: 1px solid var(--line);
+    background: linear-gradient(135deg, #191512, #0d0b0a);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+    cursor: not-allowed;
+  }
+  .movie .play {
+    width: 66px; height: 66px;
+    border: 1px solid var(--kinari);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    padding-left: 5px;
+  }
+  .movie .cap { font-family: var(--sans); font-size: 0.76rem; color: var(--hai); letter-spacing: 0.12em; }
+
+  /* ===== 見方（3つ） ===== */
+  .howto { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .howto .num {
+    font-size: 0.7rem; font-family: var(--sans);
+    color: var(--shu); letter-spacing: 0.3em; margin-bottom: 8px;
+  }
+  .howto h3 { font-size: 1.1rem; font-weight: 400; letter-spacing: 0.1em; margin-bottom: 8px; }
+  .howto p { font-size: 0.88rem; color: #cfc7b9; }
+
+  /* ===== 演者（意味深な見せ方） ===== */
+  .cast { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .figure {
+    position: relative;
+    aspect-ratio: 3/4;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #1a1614, #0f0c0b);
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .figure .silhouette {
+    position: absolute;
+    left: 50%; bottom: -6%;
+    transform: translateX(-50%);
+    width: 62%; height: 78%;
+    background: #000;
+    border-radius: 50% 50% 42% 42% / 30% 30% 12% 12%;
+    box-shadow: 0 0 40px 10px rgba(0,0,0,0.9);
+    transition: opacity 0.5s;
+  }
+  .figure .silhouette::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: -26%;
+    transform: translateX(-50%);
+    width: 46%; aspect-ratio: 1;
+    background: #000;
+    border-radius: 50%;
+  }
+  .figure .word {
+    position: absolute;
+    left: 0; right: 0; bottom: 14px;
+    text-align: center;
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+    color: var(--kinari);
+    text-shadow: 0 2px 10px #000;
+  }
+  .figure .reveal {
+    position: absolute;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(200,54,47,0.14);
+    color: var(--kinari);
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-align: center;
+    padding: 16px;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .figure:hover .reveal, .figure.open .reveal { opacity: 1; }
+  .figure:hover .silhouette, .figure.open .silhouette { opacity: 0.25; }
+
+  /* ===== 情報テーブル ===== */
+  table.info { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  table.info th, table.info td {
+    border-bottom: 1px solid var(--line);
+    padding: 14px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  table.info th {
+    width: 7em; white-space: nowrap;
+    font-family: var(--sans); font-weight: 700;
+    font-size: 0.8rem; letter-spacing: 0.12em; color: var(--hai);
+  }
+  .tbd { color: #7a6f62; font-size: 0.86rem; }
+
+  /* ===== 過去公演スライド ===== */
+  .slides { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; }
+  .slides .frame {
+    flex: 0 0 260px;
+    aspect-ratio: 4/3;
+    border: 1px solid var(--line);
+    background: repeating-linear-gradient(45deg, #17130f 0 10px, #12100e 10px 20px);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--sans); font-size: 0.74rem; color: #5f574c; letter-spacing: 0.1em;
+  }
+
+  /* ===== X埋め込み枠 ===== */
+  .x-box {
+    border: 1px dashed var(--line);
+    padding: 28px;
+    text-align: center;
+    font-family: var(--sans);
+    font-size: 0.8rem;
+    color: var(--hai);
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 終：土壇場 ===== */
+  #owari {
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 50%, rgba(200,54,47,0.16), transparent 70%),
+      var(--yami);
+    text-align: center;
+  }
+  .btn-main {
+    display: inline-block;
+    background: var(--shu);
+    color: #fff;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 1.02rem;
+    letter-spacing: 0.16em;
+    padding: 20px 56px;
+    border-radius: 3px;
+    text-decoration: none;
+    margin-top: 10px;
+    text-indent: 0.16em;
+  }
+  .btn-main:hover { background: var(--shu-dark); }
+
+  footer {
+    background: #080706;
+    color: #5f574c;
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-align: center;
+    padding: 40px 24px 60px;
+    line-height: 2;
+  }
+
+  @media (max-width: 900px) {
+    #rail { display: none; }
+    #dots { grid-template-columns: repeat(25, 1fr); }
+  }
+  @media (max-width: 600px) {
+    section { padding: 88px 20px; }
+    h2 { font-size: 1.5rem; }
+    #cta-fixed { right: 14px; bottom: 14px; padding: 13px 20px; font-size: 0.84rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    #veil { display: none; }
+    .rise { opacity: 1; transform: none; transition: none; }
+    .scroll-cue::after, #cta-fixed.beat { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto-bar">これは企画屋がつくったHPの試作です。日程・料金・出演者などは仮の内容で、本物の情報ではありません。</div>
+
+<div id="veil"></div>
+
+<nav id="rail" aria-label="現在地">
+  <ol>
+    <li data-for="hero"><span class="dot"></span><span class="lbl">序 ／ 闇</span></li>
+    <li data-for="ch1"><span class="dot"></span><span class="lbl">一 ／ これまで</span></li>
+    <li data-for="ch2"><span class="dot"></span><span class="lbl">二 ／ 何者か</span></li>
+    <li data-for="ch3"><span class="dot"></span><span class="lbl">三 ／ 見方</span></li>
+    <li data-for="ch4"><span class="dot"></span><span class="lbl">四 ／ 声</span></li>
+    <li data-for="ch5"><span class="dot"></span><span class="lbl">五 ／ 演者</span></li>
+    <li data-for="ch6"><span class="dot"></span><span class="lbl">六 ／ その日</span></li>
+    <li data-for="owari"><span class="dot"></span><span class="lbl">終 ／ 土壇場</span></li>
+  </ol>
+</nav>
+
+<a href="#owari" id="cta-fixed">チケットを取る</a>
+
+<!-- ============ 序 ============ -->
+<section id="hero">
+  <div>
+    <div class="troupe">パントマイム集団　サンドボックス</div>
+    <h1 class="title">土壇場</h1>
+    <div class="title-en">DOTANBA</div>
+  </div>
+  <div class="scroll-cue">SCROLL</div>
+</section>
+
+<!-- ============ 一：これまで ============ -->
+<section id="ch1">
+  <div class="inner">
+    <div class="chapter rise">一 ／ これまで</div>
+    <h2 class="rise d1">この暗がりを、<br>すでに<span class="count-big" id="counter">0</span><span class="count-unit">人</span>が通り抜けた。</h2>
+    <div id="dots" class="rise d2" aria-hidden="true"></div>
+    <p class="note rise d3">点のひとつが、かつての観客ひとり。いちばん右下の朱い点が、これからのあなたです。</p>
+  </div>
+</section>
+
+<!-- ============ 二：サンドボックスとは ============ -->
+<section id="ch2">
+  <div class="inner">
+    <div class="chapter rise">二 ／ 何者か</div>
+    <h2 class="rise d1">サンドボックスとは<br><span class="small">声を出さずに、120分ぶんの嘘をつく集団です。</span></h2>
+    <p class="lead rise d2">
+      パントマイムは「見えないものを見せる」技術です。壁がないのに壁があり、綱がないのに引かれている。
+      わたしたちはその技術で、ひとつの物語を最後まで語りきります。
+    </p>
+    <p class="lead rise d2">
+      台詞はありません。字幕もありません。それでも伝わってしまう——
+      その居心地の悪さと可笑しさが、サンドボックスの舞台です。
+    </p>
+    <p class="note rise d3">※ この紹介文は試作用に書き起こしたものです。実際の文言は要検討。</p>
+  </div>
+</section>
+
+<!-- ============ 三：パントマイムの見方 ============ -->
+<section id="ch3">
+  <div class="inner wide">
+    <div class="chapter rise">三 ／ 見方</div>
+    <h2 class="rise d1">はじめての方へ<br><span class="small">予習は要りません。3つだけ。</span></h2>
+    <div class="howto">
+      <div class="rise d1">
+        <div class="num">01</div>
+        <h3>手元より、輪郭を見る</h3>
+        <p>細かい指先を追うより、体全体がつくる「形」を見ると、そこに無いはずのものが立ち上がります。</p>
+      </div>
+      <div class="rise d2">
+        <div class="num">02</div>
+        <h3>笑っていい</h3>
+        <p>静かに観る決まりはありません。可笑しければ声を出して笑ってください。反応は演者に届きます。</p>
+      </div>
+      <div class="rise d3">
+        <div class="num">03</div>
+        <h3>わからないまま持ち帰る</h3>
+        <p>全部を理解しなくて大丈夫です。ひとつ引っかかる場面があれば、それが今日のあなたの土壇場です。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 四：声とダイジェスト ============ -->
+<section id="ch4">
+  <div class="inner wide">
+    <div class="chapter rise">四 ／ 声</div>
+    <h2 class="rise d1">120分は、長いでしょうか<br><span class="small">30秒だけ、切り取っておきました。</span></h2>
+
+    <div class="movie rise d1">
+      <div class="play">▶</div>
+      <div class="cap">ダイジェスト映像（30秒）／ 制作予定</div>
+    </div>
+
+    <p class="note rise d2" style="margin:14px 0 34px;">
+      一番盛り上がる瞬間だけを見せる構成。劇団四季のCMの方式を参考にする想定です。
+    </p>
+
+    <div class="voices">
+      <div class="voice rise d1">
+        <q>台詞がないのに、途中から誰も咳をしなくなった。</q>
+        <span class="who">— お客様の声（仮）</span>
+      </div>
+      <div class="voice rise d2">
+        <q>連れて行った友人のほうが先に泣いていて、悔しかったです。</q>
+        <span class="who">— お客様の声（仮）</span>
+      </div>
+      <div class="voice rise d3">
+        <q>パントマイムを観たことがなかったけれど、120分があっという間でした。</q>
+        <span class="who">— お客様の声（仮）</span>
+      </div>
+    </div>
+
+    <p class="note rise d3" style="margin-top:20px;">
+      ※ 上記はレイアウト確認用のダミーです。実際のアンケートから引用に差し替えます。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 五：演者 ============ -->
+<section id="ch5">
+  <div class="inner wide">
+    <div class="chapter rise">五 ／ 演者</div>
+    <h2 class="rise d1">舞台に立つ者たち<br><span class="small">触れると、少しだけ見えます。</span></h2>
+    <div class="cast">
+      <div class="figure rise d1" tabindex="0">
+        <div class="silhouette"></div>
+        <div class="word">壁をつくる人</div>
+        <div class="reveal">出演者情報<br>（後日公開）</div>
+      </div>
+      <div class="figure rise d1" tabindex="0">
+        <div class="silhouette"></div>
+        <div class="word">綱を引く人</div>
+        <div class="reveal">出演者情報<br>（後日公開）</div>
+      </div>
+      <div class="figure rise d2" tabindex="0">
+        <div class="silhouette"></div>
+        <div class="word">階段を降りる人</div>
+        <div class="reveal">出演者情報<br>（後日公開）</div>
+      </div>
+      <div class="figure rise d2" tabindex="0">
+        <div class="silhouette"></div>
+        <div class="word">風に逆らう人</div>
+        <div class="reveal">出演者情報<br>（後日公開）</div>
+      </div>
+      <div class="figure rise d3" tabindex="0">
+        <div class="silhouette"></div>
+        <div class="word">箱から出られない人</div>
+        <div class="reveal">出演者情報<br>（後日公開）</div>
+      </div>
+      <div class="figure rise d3" tabindex="0">
+        <div class="silhouette"></div>
+        <div class="word">まだ名前のない人</div>
+        <div class="reveal">出演者情報<br>（後日公開）</div>
+      </div>
+    </div>
+
+    <h2 class="rise d1" style="margin-top:80px; font-size:1.3rem;">過去公演</h2>
+    <div class="slides rise d2">
+      <div class="frame">過去公演写真 01</div>
+      <div class="frame">過去公演写真 02</div>
+      <div class="frame">過去公演写真 03</div>
+      <div class="frame">過去公演写真 04</div>
+    </div>
+    <p class="note rise d3" style="margin-top:10px;">※ 画像素材の整理が残タスク（7月回議事録）。届き次第ここに入ります。</p>
+  </div>
+</section>
+
+<!-- ============ 六：その日 ============ -->
+<section id="ch6">
+  <div class="inner">
+    <div class="chapter rise">六 ／ その日</div>
+    <h2 class="rise d1">日程・料金・アクセス</h2>
+    <table class="info rise d2">
+      <tr><th>公演名</th><td>土壇場</td></tr>
+      <tr><th>日程</th><td class="tbd">2026年11月 ○日（○）〜 ○日（○）　※未定</td></tr>
+      <tr><th>会場</th><td>あくとれ<span class="tbd">（住所・最寄駅は要確認）</span></td></tr>
+      <tr><th>上演時間</th><td class="tbd">約120分（休憩なし）　※予定</td></tr>
+      <tr><th>料金</th><td class="tbd">未定</td></tr>
+      <tr><th>アクセス</th><td class="tbd">地図・徒歩分数をここに。来場前に見られる位置に置く（イズー参考）</td></tr>
+    </table>
+
+    <h2 class="rise d1" style="margin-top:70px; font-size:1.3rem;">最新のお知らせ</h2>
+    <div class="x-box rise d2">
+      X（旧Twitter）のタイムラインをここに小窓で埋め込む<br>
+      <span style="font-size:0.74rem;">※ 公式アカウントのIDが決まり次第、実装します</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 終 ============ -->
+<section id="owari">
+  <div class="inner">
+    <div class="chapter rise">終 ／ 土壇場</div>
+    <h2 class="rise d1">ここが、土壇場です。</h2>
+    <p class="lead rise d2">引き返すなら今。進むなら、席はこちらに。</p>
+    <a href="#" class="btn-main rise d3" onclick="alert('試作のため、まだ購入できません。'); return false;">チケットを取る</a>
+    <p class="note rise d3" style="margin-top:22px;">※ 試作のためリンク先はありません。</p>
+  </div>
+</section>
+
+<footer>
+  パントマイム集団サンドボックス「土壇場」<br>
+  ［HP試作 / 企画屋 2026-07-30］　—　議事録の構成案をもとにしたたたき台です<br>
+  <a href="index.html" style="color:#8a8178;">← 企画屋ダッシュボードへ戻る</a>
+</footer>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---- スクロールで浮かび上がる ----
+  const io = new IntersectionObserver((es) => {
+    es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".rise").forEach(el => io.observe(el));
+
+  // ---- 灯りひとつ（お化け屋敷の暗がり）----
+  const veil = document.getElementById("veil");
+  if (!reduce) {
+    addEventListener("pointermove", e => {
+      veil.style.setProperty("--mx", e.clientX + "px");
+      veil.style.setProperty("--my", e.clientY + "px");
+    }, { passive: true });
+  }
+
+  // ---- 進行度・追従ボタン・ヴェールの濃さ ----
+  const rail = [...document.querySelectorAll("#rail li")];
+  const secs = rail.map(li => document.getElementById(li.dataset.for));
+  const cta  = document.getElementById("cta-fixed");
+  let ticking = false;
+
+  function onScroll() {
+    const y = scrollY;
+    const h = document.body.scrollHeight - innerHeight;
+    const p = h > 0 ? y / h : 0;
+
+    // 進むほど目が慣れる（1章の終わりでほぼ晴れる）
+    if (!reduce) veil.style.opacity = String(Math.max(0, 1 - p * 4.5));
+
+    // 現在地
+    let cur = 0;
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= innerHeight * 0.4) cur = i; });
+    rail.forEach((li, i) => {
+      li.classList.toggle("on", i === cur);
+      li.classList.toggle("past", i < cur);
+    });
+
+    // 追従チケットボタン：ヒーローを抜けたら出す／終盤で鼓動
+    cta.classList.toggle("show", y > innerHeight * 0.85 && p < 0.97);
+    cta.classList.toggle("beat", !reduce && p > 0.62);
+
+    ticking = false;
+  }
+  addEventListener("scroll", () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+  }, { passive: true });
+  onScroll();
+
+  // ---- 一：500人の点とカウントアップ ----
+  const TOTAL = 500;
+  const dots = document.getElementById("dots");
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < TOTAL; i++) frag.appendChild(document.createElement("i"));
+  dots.appendChild(frag);
+  const cells = [...dots.children];
+
+  const counter = document.getElementById("counter");
+  const io2 = new IntersectionObserver((es) => {
+    es.forEach(e => {
+      if (!e.isIntersecting) return;
+      io2.unobserve(e.target);
+      if (reduce) {
+        counter.textContent = "約" + TOTAL;
+        cells.forEach(c => c.classList.add("lit"));
+        cells[TOTAL - 1].classList.replace("lit", "you");
+        return;
+      }
+      const t0 = performance.now(), dur = 1800;
+      (function step(t) {
+        const k = Math.min(1, (t - t0) / dur);
+        const e2 = 1 - Math.pow(1 - k, 3);          // ease-out
+        const n = Math.round(TOTAL * e2);
+        counter.textContent = (k === 1 ? "約" : "") + n;
+        for (let i = 0; i < n; i++) cells[i].classList.add("lit");
+        if (k < 1) requestAnimationFrame(step);
+        else { cells[TOTAL - 1].classList.remove("lit"); cells[TOTAL - 1].classList.add("you"); }
+      })(t0);
+    });
+  }, { threshold: 0.4 });
+  io2.observe(dots);
+
+  // ---- 五：演者（タップでも開く）----
+  document.querySelectorAll(".figure").forEach(f => {
+    const toggle = () => f.classList.toggle("open");
+    f.addEventListener("click", toggle);
+    f.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+  });
+})();
+</script>
+
+</body>
+</html>
